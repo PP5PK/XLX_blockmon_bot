@@ -261,7 +261,8 @@ The `xlx_blockmon_bot.service` file configures:
 
 | Directive | Value | Description |
 |---|---|---|
-| `After` | `xlxd.service` | Starts only after xlxd is running |
+| `After` | `network-online.target`, `xlxd.service` | Starts after the network is available and xlxd is running |
+| `Wants` | `network-online.target` | Requests the network to be brought online |
 | `BindsTo` | `xlxd.service` | Stops together with xlxd |
 | `Restart` | `always` | Restarts automatically on failure |
 | `User` | `root` | Required for journal access |
@@ -289,6 +290,16 @@ With debug enabled, every captured journal line and all regex match groups are l
 ---
 
 ## 📋 Changelog
+
+### v2.0.0
+- **Renamed** from `monitor_XLX` to **XLX Block Monitor bot** (`xlx_blockmon_bot`) — new repository name; scripts, service and configuration files now use the `xlx_blockmon_bot` prefix
+- **Configuration file moved** from `/usr/local/bin/monitor_XLX_data` to `/etc/xlx_blockmon_bot.env` (Brazilian Portuguese version: `/etc/xlx_blockmon_bot_pt-BR.env`). The repository ships a template and `chmod 600` is recommended, since the file holds the bot token
+- **Installation under `/opt/xlx_blockmon_bot`** — the repository is cloned there and the script runs in place, instead of being cloned to `/usr/src` and copied to `/usr/local/bin`. Only the configuration file and the systemd unit are copied to system locations
+- **systemd unit** — now also waits for `network-online.target`, while remaining ordered after and bound to `xlxd.service`
+- **License changed** from MIT to The Unlicense
+- Improved comments and instructions in the configuration templates, and refreshed the sample repeater list
+- Updated Brazilian Portuguese script
+- README: added the systemd installation steps, corrected the developer information and updated the service description
 
 ### v1.2.0
 - **External configuration file** — all user-adjustable parameters are now fully separated from the main script, which no longer needs to be edited
