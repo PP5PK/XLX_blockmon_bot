@@ -1,6 +1,6 @@
-# 📡 monitor_XLX — Telegram Notifications for XLX Reflector
+# 📡 XLX Block Monitor bot (`xlx_blockmon_bot`)
 
-A Bash monitoring bot for the **xlxd** service that automatically sends **Telegram** notifications whenever:
+A Telegram bot, written in Bash, that monitors the **xlxd** service of an XLX reflector and automatically sends **Telegram** notifications whenever:
 
 - A station is **blocked by the Gatekeeper** (unauthorized linking or transmitting attempt)
 - A repeater from the **monitoring list** **connects** or **disconnects** from the reflector
@@ -19,7 +19,7 @@ A Bash monitoring bot for the **xlxd** service that automatically sends **Telegr
 - 🕐 **Timestamp formatting** — converts syslog format (`Mar 15 20:30:07`) to `DD/MM/YYYY HH:MM:SS`
 - 📡 **Protocol mapping** — translates xlxd numeric protocol codes to human-readable names (DExtra, DPlus, DCS, XLX Interlink, DMR+, DMR MMDVM, YSF, ICom G3, IMRS)
 - 🐛 **Debug mode** — logs all captured journal lines and regex match groups for troubleshooting
-- ⚙️ **Separate config file** — all adjustable parameters live in `monitor_XLX_data`; the main script never needs to be edited
+- ⚙️ **Separate config file** — all adjustable parameters live in `/etc/xlx_blockmon_bot.env`; the main script never needs to be edited
 - 🔄 **systemd service** — ready-to-use `.service` file with dependency and automatic restart tied to `xlxd.service`
 
 ---
@@ -45,7 +45,7 @@ Before setting up the service you will need two pieces of information: the bot *
 
 1. Open Telegram and search for **@BotFather**
 2. Start a conversation and send the command `/newbot`
-3. Follow the prompts: choose a **display name** and a **username** (must end in `bot`, e.g. `xlx300_monitor_bot`)
+3. Follow the prompts: choose a **display name** and a **username** (must end in `bot`, e.g. `xlx300_blockmon_bot`)
 4. Once done, BotFather will send you a token in this format:
    ```
    Use this token to access the HTTP API:
@@ -79,9 +79,9 @@ The **Chat ID** tells the bot where to deliver messages. It can be a private cha
 
 ---
 
-## ⚙️ Configuration file — `monitor_XLX_data`
+## ⚙️ Configuration file — `/etc/xlx_blockmon_bot.env`
 
-All adjustable options are centralised in the `monitor_XLX_data` file, installed alongside the script at `/usr/local/bin/`. **The main script never needs to be edited.**
+All adjustable options are centralised in the `/etc/xlx_blockmon_bot.env` file. The repository ships a template (`xlx_blockmon_bot.env`) that is copied to `/etc` during installation. **The main script never needs to be edited.**
 
 ```bash
 # Telegram bot credentials
@@ -128,18 +128,18 @@ This parameter controls how the QRZ.com link appears in Telegram messages:
 ### 1. Clone the repository
 
 ```bash
-cd /usr/src/
-sudo git clone https://github.com/PP5PK/monitor_XLX.git
-cd monitor_XLX
+sudo git clone https://github.com/PP5PK/XLX_blockmon_bot.git /opt/xlx_blockmon_bot
+cd /opt/xlx_blockmon_bot
 ```
 
 ### 2. Copy the files
 
+The script runs in place from `/opt/xlx_blockmon_bot`; only the configuration file and the systemd unit need to be copied to their system locations:
+
 ```bash
 sudo chmod +x *.sh
-sudo cp monitor_XLX.sh /usr/local/bin/monitor_XLX.sh
-sudo cp monitor_XLX_data /usr/local/bin/monitor_XLX_data
-sudo cp monitor_XLX.service /etc/systemd/system/monitor_XLX.service
+sudo cp xlx_blockmon_bot.env /etc/xlx_blockmon_bot.env
+sudo cp xlx_blockmon_bot.service /etc/systemd/system/xlx_blockmon_bot.service
 ```
 
 ### 3. Edit the configuration file
@@ -147,14 +147,20 @@ sudo cp monitor_XLX.service /etc/systemd/system/monitor_XLX.service
 Fill in the token and chat ID obtained in the steps above and adjust any other options as needed:
 
 ```bash
-sudo nano /usr/local/bin/monitor_XLX_data
+sudo nano /etc/xlx_blockmon_bot.env
+```
+
+Since the file holds your bot token, restrict access to it:
+
+```bash
+sudo chmod 600 /etc/xlx_blockmon_bot.env
 ```
 
 ### 4. Install the systemd service
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now monitor_XLX.service
+sudo systemctl enable --now xlx_blockmon_bot.service
 ```
 
 > `enable --now` registers the service to start automatically at boot **and** starts it immediately, eliminating the need for a separate `start` command.
@@ -162,7 +168,7 @@ sudo systemctl enable --now monitor_XLX.service
 ### 5. Check the status
 
 ```bash
-sudo systemctl status monitor_XLX.service
+sudo systemctl status xlx_blockmon_bot.service
 ```
 
 ---
@@ -198,10 +204,13 @@ With `ENABLE_PREVIEW=1`, each message additionally shows a preview card with the
 ## 🗂 Repository structure
 
 ```
-monitor_XLX/
-├── monitor_XLX.sh          # Main script (do not edit)
-├── monitor_XLX_data        # User configuration file
-├── monitor_XLX.service     # systemd unit file
+/opt/xlx_blockmon_bot/
+├── xlx_blockmon_bot.sh             # Main script (do not edit)
+├── xlx_blockmon_bot.env            # Configuration template (installed as /etc/xlx_blockmon_bot.env)
+├── xlx_blockmon_bot.service        # systemd unit file
+├── xlx_blockmon_bot_pt-BR.sh       # Brazilian Portuguese version of the script
+├── xlx_blockmon_bot_pt-BR.env      # Brazilian Portuguese configuration template
+├── LICENSE
 └── README.md
 ```
 
@@ -248,7 +257,7 @@ The main loop reads the journal in real time via `journalctl -f`. Each line is t
 
 ## 🛡 systemd service
 
-The `monitor_XLX.service` file configures:
+The `xlx_blockmon_bot.service` file configures:
 
 | Directive | Value | Description |
 |---|---|---|
@@ -264,15 +273,15 @@ The `monitor_XLX.service` file configures:
 To enable debug mode, edit the configuration file and set `DEBUG` to `1`:
 
 ```bash
-sudo nano /usr/local/bin/monitor_XLX_data
+sudo nano /etc/xlx_blockmon_bot.env
 # Change to: DEBUG=1
-sudo systemctl restart monitor_XLX.service
+sudo systemctl restart xlx_blockmon_bot.service
 ```
 
 To follow the output in real time:
 
 ```bash
-sudo journalctl -u monitor_XLX.service -f
+sudo journalctl -u xlx_blockmon_bot.service -f
 ```
 
 With debug enabled, every captured journal line and all regex match groups are logged to the journal.
@@ -282,7 +291,7 @@ With debug enabled, every captured journal line and all regex match groups are l
 ## 📋 Changelog
 
 ### v1.2.0
-- **External configuration file** (`monitor_XLX_data`) — all user-adjustable parameters are now fully separated from the main script, which no longer needs to be edited
+- **External configuration file** — all user-adjustable parameters are now fully separated from the main script, which no longer needs to be edited
 - **Configurable reflector name** (`REF_NAME`) — the reflector name displayed in all Telegram notifications is now a parameter, making the script reusable across any XLX reflector without code changes
 - **QRZ.com preview card** (`ENABLE_PREVIEW`) — optional inline station preview card rendered directly in the Telegram message
 
@@ -293,5 +302,5 @@ With debug enabled, every captured journal line and all regex match groups are l
 
 ## 📜 License
 
-Distributed under the **The Unlicense** License.  
+Released under **The Unlicense** — see [LICENSE](LICENSE).  
 Developed by [PP5PK](https://pp5pk.net) — Mafra, Santa Catarina, Brazil.

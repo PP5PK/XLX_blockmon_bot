@@ -9,7 +9,7 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 
 # Load configuration
-source /usr/local/bin/monitor_XLX_data
+source /etc/xlx_blockmon_bot.env
 
 # Temporary file to store recent events and prevent duplicate messages
 TEMP_FILE="/tmp/xlxd_last_events"

@@ -6,7 +6,7 @@ Before=xlxd.service
 
 [Service]
 #ExecStartPre=/bin/sleep 25
-ExecStart=/usr/local/bin/monitor_XLX.sh
+ExecStart=/opt/xlx_blockmon_bot/xlx_blockmon_bot.sh
 Restart=always
 User=root
 
